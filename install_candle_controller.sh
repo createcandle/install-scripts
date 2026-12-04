@@ -405,7 +405,8 @@ if [ -d "$CANDLE_BASE/webthings/gateway2" ]; then
 	CPPFLAGS="-DPNG_ARM_NEON_OPT=0" npm --yes i
     #CPPFLAGS="-DPNG_ARM_NEON_OPT=0" npm ci --production
 
-
+	npm install-scripts approve --all
+	
     echo ""
     #echo "COMPILING TYPESCRIPT AND RUNNING WEBPACK"
     #echo "Compiling Typescript and running Webpack" | sudo tee -a /dev/kmsg
@@ -472,6 +473,8 @@ if [ -d "$CANDLE_BASE/webthings/gateway2" ]; then
 		#cd ../..
 		cd ..
 	fi
+
+	npm install-scripts approve --all
 
 	echo ""
 	echo "doing npm link"
@@ -811,7 +814,7 @@ then
 		echo "Error, did not install addon: zigbee2mqtt-adapter"
 	fi
     
-    
+    npm install-scripts approve --all
     
     # Install Flatsiedatsie addons
 	cd "$CANDLE_BASE/.webthings/addons"
