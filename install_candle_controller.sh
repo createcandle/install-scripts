@@ -1256,6 +1256,7 @@ if [ -f "$CANDLE_BASE/.webthings/addons/scenes/images/menu-icon.svg" ] ; then
 fi
 
 
+npm install-scripts approve --all
 
 # should be overwritten on first-run
 if [ -f $CANDLE_BASE/webthings/gateway/tools/make-self-signed-cert.sh ]; then
