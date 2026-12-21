@@ -738,7 +738,7 @@ then
         curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
             | grep "browser_download_url" \
             | grep -v ".sha256sum" \
-            | grep "$ARCHSTRING-v3.9" \
+            | grep "$ARCHSTRING-v3.13" \
             | cut -d : -f 2,3 \
             | tr -d \" \
             | sed 's/,*$//' \
@@ -911,7 +911,7 @@ then
 
 
 	# Python 3.13 addons
-    for addon in bluetoothpairing; 
+    for addon in bluetoothpairing candle-theme; 
     do
         echo ""
 		echo "$addon"
@@ -1015,7 +1015,7 @@ then
 
     # Install Candle addons
     
-    for addon in candle-theme webinterface dashboard scenes hotspot energyuse networkscanner; 
+    for addon in webinterface dashboard scenes hotspot energyuse networkscanner; 
     do
         echo ""
 		echo "$addon"
