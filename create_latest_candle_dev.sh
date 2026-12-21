@@ -97,7 +97,7 @@ if [ "$EUID" -ne 0 ]; then
 	exit
 fi
 
-if if ! id pi >/dev/null 2>&1; then
+if ! id pi >/dev/null 2>&1; then
 	echo "Attempting to create user pi"
 	adduser pi
 	groupadd pi
@@ -3376,12 +3376,11 @@ if [ -f $BOOT_DIR/config.txt ]; then
 fi
 
 
-if [ -f /lib/systemd/system/rescue.service ]; then
-	sed -i ' 1 s/systemd-sulogin-shell rescue/systemd-sulogin-shell rescue --force/' /lib/systemd/system/rescue.service
-fi
-if [ -f /lib/systemd/system/rescue.service ]; then
-	sed -i ' 1 s/systemd-sulogin-shell emergency/systemd-sulogin-shell emergency --force/' /lib/systemd/system/emergency.service
-fi
+# Allow the rescue and emergency shells to start even if the root account is locked
+for i in rescue emergency; do
+	mkdir -p "/etc/systemd/system/$i.service.d"
+	printf '[Service]\nEnvironment=SYSTEMD_SULOGIN_FORCE=1\n' > "/etc/systemd/system/$i.service.d/candle.conf"
+done
 
 
 #mkdir -p /etc/X11/xinit
@@ -3491,7 +3490,7 @@ fi
 
 
 # Change the name of the ethernet connection to "Wired connection"
-OLD_ETHERNET_NAME=$(nmcli c s | grep eth0 | cut -d " " -f 1 | tr -d '\n')
+OLD_ETHERNET_NAME=$(nmcli -g NAME,DEVICE con show | sed -n 's/:eth0$//p' | head -n 1)
 echo "Old ethernet name was: $OLD_ETHERNET_NAME"
 nmcli connection modify "$OLD_ETHERNET_NAME" ipv4.dns-priority -100 ipv6.dns-priority -100
 nmcli connection modify "$OLD_ETHERNET_NAME" ipv4.route-metric -1 ipv6.route-metric -1
@@ -3621,9 +3620,9 @@ fi
 
 
 if [ -f /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf ] && [ -f /boot/firmware/splash.png ]; then
-	sed -i 's/wallpaper=/usr/share/rpd-wallpaper/fisherman.jpg/wallpaper=/boot/firmware/splash.png' /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf
-	sed -i 's/show_trash=1/show_trash=0' /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf
-	sed -i 's/show_mounts=1/show_mounts=0' /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf
+	sed -i 's|wallpaper=/usr/share/rpd-wallpaper/fisherman.jpg|wallpaper=/boot/firmware/splash.png|' /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf
+	sed -i 's|show_trash=1|show_trash=0|' /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf
+	sed -i 's|show_mounts=1|show_mounts=0|' /etc/xdg/pcmanfm/LXDE-pi/desktop-items-0.conf
 fi
 
 
@@ -3751,11 +3750,11 @@ fi
 
 # Change CUPS printing setting
 
-if [ -f /etc/cups/cups.conf ]; then
-	sed -i 's/WebInterface Yes/WebInterface No/' /etc/cups/cups.conf
- 	sed -i 's/LogLevel .*/LogLevel none/' /etc/cups/cups.conf
-	sed -i 's/MaxLogSize 0/MaxLogSize 1/' /etc/cups/cups.conf
- 	sed -i 's/ErrorPolicy retry-job/ErrorPolicy abort-job/' /etc/cups/cups.conf
+if [ -f /etc/cups/cupsd.conf ]; then
+	sed -i 's/WebInterface Yes/WebInterface No/' /etc/cups/cupsd.conf
+ 	sed -i 's/LogLevel .*/LogLevel none/' /etc/cups/cupsd.conf
+	sed -i 's/MaxLogSize 0/MaxLogSize 1/' /etc/cups/cupsd.conf
+ 	sed -i 's/ErrorPolicy retry-job/ErrorPolicy abort-job/' /etc/cups/cupsd.conf
     usermod -a -G lpadmin pi
 fi
 
@@ -4125,7 +4124,7 @@ chown -R pi:pi chromium
 chmod -R 755 chromium
 chown -R pi:pi arduino
 chmod -R 755 arduino
-if [ -d "$CANDLE_BASE/.webthings" ]; then
+if [ -d "$CANDLE_BASE/.webthings/state" ]; then
 	chown -R pi:pi state
 	chmod -R 755 state
 fi
@@ -4527,7 +4526,7 @@ if [ -d /etc/cloud/ ]; then
 	touch /etc/cloud/cloud-init.disabled
 fi
 
-if [ -f /etc/cloud ]; then
+if [ -d /etc/cloud ]; then
 	rm -rf /etc/cloud
 fi
 
@@ -4606,7 +4605,7 @@ echo
 
 if [ ! -f $BOOT_DIR/candle_first_run_complete.txt ]; then
     
-    if [[ -n "${CREATE_DISK_IMAGE}" ]] || [ "$CREATE_DISK_IMAGE" = yes ]; 
+    if [ "$CREATE_DISK_IMAGE" = yes ]; 
     then
 		if [ -f "$CANDLE_BASE/candle/prepare_for_disk_image.sh" ]; then
 	        echo "CREATING DISK IMAGE"
@@ -4663,7 +4662,7 @@ if [ ! -f $BOOT_DIR/candle_first_run_complete.txt ]; then
         echo "MOSTLY DONE"
         echo
         echo "To finalize enter this command:"
-        echo "sudo $CANDLE_BASE/prepare_for_disk_image.sh"
+        echo "sudo $CANDLE_BASE/candle/prepare_for_disk_image.sh"
         echo
         echo "Once that script is done the pi will shut down and can be imaged."
         echo
@@ -4689,7 +4688,7 @@ fi
 
 
 # Here it's possible to also ask the script to not reboot.
-if [[ -n "${SKIP_REBOOT}" ]] || [ "$SKIP_REBOOT" = yes ]; then
+if [ "$SKIP_REBOOT" = yes ]; then
     echo "Candle: Not rebooting" >> /dev/kmsg
     echo "DONE"
 else
