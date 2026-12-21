@@ -721,7 +721,7 @@ fi
 
 # fix a bug in alsa.
 if [ -f /usr/lib/udev/rules.d/90-alsa-restore.rules ]; then
-	sed '26s/LABEL="alsa_restore_go"/LABEL="alsa_restore_std"/' /usr/lib/udev/rules.d/90-alsa-restore.rules > /usr/lib/udev/rules.d/90-alsa-restore.rules
+	sed -i '26s/LABEL="alsa_restore_go"/LABEL="alsa_restore_std"/' /usr/lib/udev/rules.d/90-alsa-restore.rules > /usr/lib/udev/rules.d/90-alsa-restore.rules
 fi
 
 echo "quickly stopping cloud-init"
