@@ -3290,7 +3290,7 @@ if [ -d /usr/local/share/nmap ]; then
 	mv /usr/local/share/nmap "$CANDLE_BASE/.webthings/etc/"
 	mkdir -p "$CANDLE_BASE/.webthings/etc/nmap/scripts"
 	chown -R pi:pi "$CANDLE_BASE/.webthings/etc/nmap/scripts"
-	ln -s "$CANDLE_BASE/.webthings/etc/nmap /usr/local/share/nmap"
+	ln -s "$CANDLE_BASE/.webthings/etc/nmap" /usr/local/share/nmap
 fi
 
 
