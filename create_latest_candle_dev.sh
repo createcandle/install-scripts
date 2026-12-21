@@ -3072,7 +3072,7 @@ if [ ! -L /etc/timezone ]; then
     echo "removing /etc/timezone file and creating a symlink to $CANDLE_BASE/.webthings/etc/timezone instead"
     # move timezone file to user partition
     if [ ! -f "$CANDLE_BASE/.webthings/etc/timezone" ]; then
-		if [ -f "$CANDLE_BASE/.webthings/etc/timezone" ]; then
+		if [ -f /etc/timezone ]; then
         	echo "copying /etc/timezone to $CANDLE_BASE/.webthings/etc/timezone"
         	cp --verbose /etc/timezone "$CANDLE_BASE/.webthings/etc/timezone"
 		 else
