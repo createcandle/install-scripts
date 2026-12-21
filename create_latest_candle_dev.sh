@@ -1876,7 +1876,7 @@ then
     for i in dns-root-data dnsmasq libbluetooth3 libndp0 libnetfilter-conntrack3 libnfnetlink0 iptables dbus-x11 libdbus-1-dev libssl-dev nmap ncat usbmuxd ipv6toolkit bridge-utils iproute2 socat wireguard; do
         
         echo "$i"
-        apt  -y install "$i"  --no-install-recommends --print-uris "$reinstall"
+        apt  -y install "$i"  --no-install-recommends $reinstall
         echo
     done
 
@@ -1911,7 +1911,7 @@ then
         libglib2.0-dev libpng-dev libcap2-bin libudev-dev libusb-1.0-0-dev pkg-config lsof python3-pip python3-six; do
         
         echo "$i"
-        apt  -y install "$i"  --no-install-recommends --print-uris "$reinstall"
+        apt  -y install "$i"  --no-install-recommends $reinstall
         echo
     done
 	
@@ -1994,7 +1994,7 @@ then
 		echo "Candle: installing $i"
         echo "Candle: installing $i" >> /dev/kmsg
         echo "Candle: installing $i" >> $BOOT_DIR/candle_log.txt
-        apt -y install "$i" --no-install-recommends --print-uris "$reinstall" 
+        apt -y install "$i" --no-install-recommends $reinstall
         echo ""
 		
     done
