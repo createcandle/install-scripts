@@ -4083,17 +4083,17 @@ fi
 
 
 
-if [ -f "$CANDLE_BASE/.webthings/etc/hosts" ]; then
-	if [ ! -L /etc/hosts ]; then
-    	echo "removing /etc/hosts and creating a symlink to $CANDLE_BASE/.webthings/etc/hosts instead"
-    	rm /etc/hosts
-    	ln -s "$CANDLE_BASE/.webthings/etc/hosts" /etc/hosts
-	else
-		echo "/etc/hosts was already a symlink to .webthings/etc/hosts"
-	fi
-else
-	echo "ERROR, $CANDLE_BASE/.webthings/etc/hosts did not exist"
-fi
+#if [ -f "$CANDLE_BASE/.webthings/etc/hosts" ]; then
+#	if [ ! -L /etc/hosts ]; then
+#    	echo "removing /etc/hosts and creating a symlink to $CANDLE_BASE/.webthings/etc/hosts instead"
+#    	#rm /etc/hosts
+#    	#ln -s "$CANDLE_BASE/.webthings/etc/hosts" /etc/hosts
+#	else
+#		echo "/etc/hosts was already a symlink to .webthings/etc/hosts"
+#	fi
+#else
+#	echo "ERROR, $CANDLE_BASE/.webthings/etc/hosts did not exist"
+#fi
 
 
 if [ -e "$CANDLE_BASE/webthings/gateway/static/images/floorplan.svg" ];
