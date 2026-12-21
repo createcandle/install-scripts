@@ -106,7 +106,7 @@ fi
 #python3 -m pip install --force-reinstall -v "websocket-client==1.4.2" --trusted-host pypi.org --trusted-host files.pythonhosted.org
 
 
-if [ ! command -v npm &> /dev/null ] || [ "$(cat $CANDLE_BASE/.webthings/.node_version)" != 24 ];
+if ! command -v npm &> /dev/null || [ "$(cat "$CANDLE_BASE/.webthings/.node_version" 2>/dev/null)" != 24 ];
 then
     echo
     echo "NPM could not be found. Installing it now."
@@ -743,7 +743,7 @@ then
             | tr -d \" \
             | sed 's/,*$//' \
             | wget -qi - -O addon.tgz
-        if [ -f addon.tgz ]; then
+        if [ -s addon.tgz ]; then
             tar -xf addon.tgz
             rm addon.tgz
             
@@ -787,7 +787,7 @@ then
     if [ $BITTYPE == 64 ] ; then
         curl -s https://api.github.com/repos/kabbi/zigbee2mqtt-adapter/releases/latest \
         | grep "browser_download_url" \
-        | grep "linux-arm64" \
+        | grep "linux-arm64-v$(cat "$CANDLE_BASE/.webthings/.node_version")" \
         | grep -v ".sha256sum" \
         | cut -d : -f 2,3 \
         | tr -d \" \
@@ -803,7 +803,7 @@ then
         | sed 's/,*$//' \
         | wget -qi - -O addon.tgz
     fi
-	if [ -f addon.tgz ]; then
+	if [ -s addon.tgz ]; then
     	tar -xf addon.tgz
 	    rm addon.tgz
 	    rm -rf zigbee2mqtt-adapter
@@ -830,7 +830,7 @@ then
             | tr -d \" \
             | sed 's/,*$//' \
             | wget -qi - -O addon.tgz
-		if [ -f addon.tgz ]; then
+		if [ -s addon.tgz ]; then
 	        tar -xf addon.tgz
 	        rm addon.tgz
 	        
@@ -855,7 +855,7 @@ then
 				| tr -d \" \
 				| sed 's/,*$//' \
 				| wget -qi - -O addon.tgz
-			if [ -f addon.tgz ]; then
+			if [ -s addon.tgz ]; then
 				tar -xf addon.tgz
 				rm addon.tgz
 				
@@ -888,7 +888,7 @@ then
             | sed 's/,*$//' \
             | wget -qi - -O addon.tgz
 			
-        if [ -f addon.tgz ]; then
+        if [ -s addon.tgz ]; then
 			tar -xf addon.tgz
 	        rm addon.tgz
 	        
@@ -924,7 +924,7 @@ then
             | sed 's/,*$//' \
             | wget -qi - -O addon.tgz
 			
-        if [ -f addon.tgz ]; then
+        if [ -s addon.tgz ]; then
 			tar -xf addon.tgz
 	        rm addon.tgz
 	        
@@ -969,7 +969,7 @@ then
         | tr -d \" \
         | sed 's/,*$//' \
         | wget -qi - -O addon.tgz
-	if [ -f addon.tgz ]; then
+	if [ -s addon.tgz ]; then
     	tar -xf addon.tgz
    		rm addon.tgz
     
@@ -994,7 +994,7 @@ then
             | tr -d \" \
             | sed 's/,*$//' \
             | wget -qi - -O addon.tgz
-		if [ -f addon.tgz ]; then
+		if [ -s addon.tgz ]; then
         	tar -xf addon.tgz
 	        rm addon.tgz
 	        
@@ -1028,7 +1028,7 @@ then
             | sed 's/,*$//' \
             | wget -qi - -O addon.tgz
 			
-        if [ -f addon.tgz ]; then
+        if [ -s addon.tgz ]; then
 			tar -xf addon.tgz
 	        rm addon.tgz
 	        
@@ -1063,7 +1063,7 @@ then
 	            | sed 's/,*$//' \
 	            | wget -qi - -O addon.tgz
 				
-	        if [ -f addon.tgz ]; then
+	        if [ -s addon.tgz ]; then
 				tar -xf addon.tgz
 		        rm addon.tgz
 		        
@@ -1132,7 +1132,7 @@ then
 	        | wget -qi - -O z2m.tgz
 		fi
 
-        if [ -f z2m.tgz ]; then
+        if [ -s z2m.tgz ]; then
 			echo "unpacking z2m.tgz"
 	        tar -xf z2m.tgz
 	        rm z2m.tgz
@@ -1219,9 +1219,6 @@ fi
 if [ -d "$CANDLE_BASE/.webthings/addons/candle-theme" ]; then
 	cp -r  "$CANDLE_BASE/.webthings/addons/candle-theme" "$CANDLE_BASE/safe_mode/addons/candle-theme" 
 fi
-if [ -f "$CANDLE_BASE/.webthings/config/db.sqlite3" ]; then
-	cp -r  "$CANDLE_BASE/.webthings/config/db.sqlite3" "$CANDLE_BASE/safe_mode/config/db.sqlite3" 
-fi
 
 echo "controller installation should be complete"
 echo "ls $CANDLE_BASE/.webthings:"
@@ -1251,6 +1248,10 @@ else
     #echo "Candle: Database file already existed, not replacing it" | sudo tee -a $BOOT_DIR/candle_log.txt
 fi
 
+
+if [ -f "$CANDLE_BASE/.webthings/config/db.sqlite3" ]; then
+	cp -r  "$CANDLE_BASE/.webthings/config/db.sqlite3" "$CANDLE_BASE/safe_mode/config/db.sqlite3" 
+fi
 
 mkdir -p "$CANDLE_BASE/.webthings/uploads"
 if [ -f "$CANDLE_BASE/.webthings/addons/scenes/images/menu-icon.svg" ] ; then
