@@ -5,7 +5,7 @@ export DEBIAN_FRONTEND=noninteractive
 export XDG_RUNTIME_DIR=/var/run/$(id -u)
 
 #CUTTING_EDGE=yes 
-#CREATE_DISK_IMAGE=yesf
+#CREATE_DISK_IMAGE=yes
 
 if [[ "$(uname)" == "Linux" ]]; then 
 	echo "OK, running on Linux"; 
@@ -721,7 +721,7 @@ fi
 
 # fix a bug in alsa.
 if [ -f /usr/lib/udev/rules.d/90-alsa-restore.rules ]; then
-	sed -i '26s/LABEL="alsa_restore_go"/LABEL="alsa_restore_std"/' /usr/lib/udev/rules.d/90-alsa-restore.rules > /usr/lib/udev/rules.d/90-alsa-restore.rules
+	sed -i '26s/LABEL="alsa_restore_go"/LABEL="alsa_restore_std"/' /usr/lib/udev/rules.d/90-alsa-restore.rules
 fi
 
 echo "quickly stopping cloud-init"
@@ -3763,7 +3763,7 @@ fi
 # Set to boot from partition2
 if cat $BOOT_DIR/cmdline.txt | grep -q PARTUUID; then
     echo "replacing PARTUUID= in bootcmd.txt with /dev/mmcblk0p2"
-    sed -i " 1 s|root=PARTUUID=.* |root=/dev/${MMC_BASE}p2 |g" $BOOT_DIR/cmdline.txt
+    sed -i "1 s|root=PARTUUID=[^ ]*|root=/dev/${MMC_BASE}p2|" $BOOT_DIR/cmdline.txt
     #sed -i ' 1 s/.*/& quiet plymouth.ignore-serial-consoles splash logo.nologo vt.global_cursor_default=0/' $BOOT_DIR/cmdline.txt   
 fi
 
