@@ -2990,7 +2990,7 @@ if [ ! -f "$CANDLE_BASE/candle/early.sh" ]; then
 fi
 
 # CHMOD THE NEW FILES
-chmod +x "$CANDLE_BASE/candle/*.sh"
+chmod +x "$CANDLE_BASE"/candle/*.sh
 chmod +x /etc/rc.local
 if [ -f  "$CANDLE_BASE/candle/fbclock_arm64" ]; then
 	chmod +x "$CANDLE_BASE/candle/fbclock_arm64"
@@ -3001,7 +3001,7 @@ fi
 
 
 # CHOWN THE NEW FILES
-chown pi:pi  "$CANDLE_BASE/*"
+chown pi:pi  "$CANDLE_BASE"/*
 chown -R pi:pi "$CANDLE_BASE/candle"
 chown -R pi:pi "$CANDLE_BASE/.config"
 
@@ -4162,9 +4162,9 @@ fi
 mkdir -p "$CANDLE_BASE/.webthings/etc/nmap"
 
 # Some final insurance
-chown pi:pi "$CANDLE_BASE/*"
+chown pi:pi "$CANDLE_BASE"/*
 chown pi:pi "$CANDLE_BASE/.webthings/candle.log"
-chown -R pi:pi "$CANDLE_BASE/candle/*"
+chown -R pi:pi "$CANDLE_BASE"/candle/*
 
 #rm -rf python311
 
@@ -4174,7 +4174,7 @@ if [ -f /etc/asound.conf ]; then
 fi
 
 if [ -d "$CANDLE_BASE/.webthings/etc/wpa_supplicant" ]; then 
-	chmod +x "$CANDLE_BASE/.webthings/etc/wpa_supplicant/*.sh"
+	chmod +x "$CANDLE_BASE"/.webthings/etc/wpa_supplicant/*.sh
 fi
 #sudo systemctl disable hostapd.service 
 
