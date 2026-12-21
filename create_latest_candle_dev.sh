@@ -97,15 +97,13 @@ if [ "$EUID" -ne 0 ]; then
 	exit
 fi
 
-if id pi | grep -q 'no such user'; then
+if if ! id pi >/dev/null 2>&1; then
 	echo "Attempting to create user pi"
 	adduser pi
 	groupadd pi
 	usermod -a -G adm,tty,dialout,voice,cdrom,sudo,audio,video,plugdev,users,netdev,input pi
 	usermod -a -G render pi
-	usermod -a -G games spi
-	usermod -a -G games i2c
-	usermod -a -G games gpio
+	usermod -a -G games,spi,i2c,gpio pi
 fi
 
 
