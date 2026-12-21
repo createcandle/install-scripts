@@ -2778,7 +2778,7 @@ if lsblk | grep -q 'mmcblk0p4'; then
             echo "Copying recovery partition data"
             echo "Copying recovery partition data" >> /dev/kmsg
             echo "Copying recovery partition data" >> $BOOT_DIR/candle_log.txt
-            dd if=recovery.fs "of=/dev/$MMC_BASEp3" bs=1M
+            dd if=recovery.fs "of=/dev/${MMC_BASE}p3" bs=1M
 
             #if [ -n "$(lsblk | grep loop0p2)" ] && [ -n "$(lsblk | grep mmcblk0p3)" ]; then 
             #fi
@@ -2791,7 +2791,7 @@ if lsblk | grep -q 'mmcblk0p4'; then
         rm recovery.fs.tar.gz
         rm recovery.fs
 
- 		e2label "/dev$MMC_BASEp3" candle_recovery
+ 		e2label "/dev/${MMC_BASE}p3" candle_recovery
   
     else
         echo "recovery partition file not downloaded"
@@ -3764,7 +3764,7 @@ fi
 # Set to boot from partition2
 if cat $BOOT_DIR/cmdline.txt | grep -q PARTUUID; then
     echo "replacing PARTUUID= in bootcmd.txt with /dev/mmcblk0p2"
-    sed -i " 1 s|root=PARTUUID=.* |root=/dev/$MMC_BASEp2 |g" $BOOT_DIR/cmdline.txt
+    sed -i " 1 s|root=PARTUUID=.* |root=/dev/${MMC_BASE}p2 |g" $BOOT_DIR/cmdline.txt
     #sed -i ' 1 s/.*/& quiet plymouth.ignore-serial-consoles splash logo.nologo vt.global_cursor_default=0/' $BOOT_DIR/cmdline.txt   
 fi
 
@@ -3813,7 +3813,7 @@ if [ -n "$(lsblk | grep $MMC_BASE\p3)" ] || [ -n "$(lsblk | grep $MMC_BASE\p4)" 
 
   
 
-        if lsblk | grep -q "$MMC_BASEp4"; 
+        if lsblk | grep -q "${MMC_BASE}p4"; 
         then
             echo "copying 4 partition version of fstab"
             echo "Candle: copying 4 partition version of fstab" >> /dev/kmsg
