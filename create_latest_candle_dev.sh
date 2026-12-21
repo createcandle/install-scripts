@@ -3115,7 +3115,7 @@ if [ ! -L /etc/default/locale ]; then
   		fi
     fi
     rm /etc/default/locale
-    ln - "$CANDLE_BASE/.webthings/etc/default/locale" /etc/default/locale
+    ln -s "$CANDLE_BASE/.webthings/etc/default/locale" /etc/default/locale
 fi
 
 
