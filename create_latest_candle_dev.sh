@@ -1367,7 +1367,7 @@ if [ -f $BOOT_DIR/candle_cutting_edge.txt ]; then
 		git clone --depth 1 https://github.com/createcandle/configuration-files $CANDLE_BASE/configuration-files
 	else
 		echo ""
-		echo "cloning a specific branch of the configuration-files repo: $$CONFIGURATION_FILES_BRANCH"
+		echo "cloning a specific branch of the configuration-files repo: $CONFIGURATION_FILES_BRANCH"
 		echo ""
 		git clone --branch "$CONFIGURATION_FILES_BRANCH" --depth 1 https://github.com/createcandle/configuration-files $CANDLE_BASE/configuration-files
 	fi
