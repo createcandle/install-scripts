@@ -107,6 +107,8 @@ if if ! id pi >/dev/null 2>&1; then
 fi
 
 
+
+
 scriptname=$(basename "$0")
 
 # TODO: check if all hardcoded references to $CANDLE_BASE have been switched to use this var instead
