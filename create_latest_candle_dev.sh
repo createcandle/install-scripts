@@ -807,7 +807,7 @@ fi
 
 echo ""
 echo "updating /usr/bin/candle_hostname_fix.sh"
-echo -e '#!/bin/bash\nhostname -F $CANDLE_BASE/.webthings/etc/hostname\nhostnamectl set-hostname $(cat $CANDLE_BASE/.webthings/etc/hostname) --static\nhostnamectl set-hostname $(cat $CANDLE_BASE/.webthings/etc/hostname) --transient\nhostnamectl set-hostname $(cat $CANDLE_BASE/.webthings/etc/hostname) --pretty' > /usr/bin/candle_hostname_fix.sh
+echo -e '#!/bin/bash\nhostname -F /home/pi/.webthings/etc/hostname\nhostnamectl set-hostname $(cat /home/pi/.webthings/etc/hostname) --static\nhostnamectl set-hostname $(cat /home/pi/.webthings/etc/hostname) --transient\nhostnamectl set-hostname $(cat /home/pi/.webthings/etc/hostname) --pretty' > /usr/bin/candle_hostname_fix.sh
 chmod +x /usr/bin/candle_hostname_fix.sh
 echo ""
 
