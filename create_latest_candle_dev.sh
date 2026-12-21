@@ -4500,7 +4500,7 @@ nmcli c s | cat
 
 nmcli general status | cat
 
-chmod 711 "$CANDLE_BASE"
+#chmod 711 "$CANDLE_BASE"
 
 apt autoremove -y
 
