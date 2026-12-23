@@ -721,49 +721,138 @@ echo
 echo "INSTALLING ADDONS"
 echo
 
+PYTHON_VERSION=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+if [ -z "$PYTHON_VERSION" ]; then
+    echo "ERROR, could not determine the installed Python version"
+    exit 1
+fi
+echo "Python version: $PYTHON_VERSION"
+
 mkdir -p "$CANDLE_BASE/.webthings/addons"
 chown -R pi:pi "$CANDLE_BASE/.webthings/addons"
 
+# Install a Python addon using the newest release with a compatible asset.
+# Asset names contain the architecture and Python version, for example:
+# addon-1.2.3-linux-arm64-v3.13.tgz
+install_python_addon() {
+    local repo="$1"
+    local addon="$2"
+    local install_name="${3:-$addon}"
+    local release_file
+    local download_url
 
+    echo "$addon"
+    cd "$CANDLE_BASE/.webthings/addons" || return 1
+
+    release_file=$(mktemp)
+    if [ -z "$release_file" ]; then
+        echo "Error, could not create a temporary file for $addon"
+        return 1
+    fi
+
+    if ! curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=100" -o "$release_file"; then
+        echo "Error, could not retrieve releases for $repo"
+        rm -f "$release_file"
+        return 1
+    fi
+
+    # Python is already required by the controller, so use it to parse the
+    # GitHub API response without adding a jq dependency to the image.
+    download_url=$(python3 - "$release_file" "$ARCHSTRING" "$PYTHON_VERSION" <<'PY'
+import json
+import re
+import sys
+
+release_file, arch, installed_version = sys.argv[1:4]
+with open(release_file, encoding="utf-8") as file:
+    releases = json.load(file)
+
+if not isinstance(releases, list):
+    print("GitHub returned an invalid releases response", file=sys.stderr)
+    sys.exit(1)
+
+installed = tuple(int(part) for part in installed_version.split("."))
+
+# GitHub returns releases newest first. Within each release, prefer the
+# newest Python asset that is not newer than the installed Python version.
+for release in releases:
+    if release.get("draft") or release.get("prerelease"):
+        continue
+
+    candidates = []
+    for asset in release.get("assets") or []:
+        name = asset.get("name", "")
+        url = asset.get("browser_download_url", "")
+        if not url or not name.endswith(".tgz") or f"-{arch}-" not in name:
+            continue
+
+        match = re.search(r"-v(\d+)\.(\d+)(?:\.\d+)?\.tgz$", name)
+        if not match:
+            continue
+
+        asset_python = tuple(int(part) for part in match.groups())
+        if asset_python <= installed:
+            candidates.append((asset_python, url, name))
+
+    if candidates:
+        asset_python, url, name = max(candidates, key=lambda candidate: candidate[0])
+        print(
+            f"Using {name} from {release.get('tag_name', 'unknown release')}",
+            file=sys.stderr,
+        )
+        print(url)
+        sys.exit(0)
+
+sys.exit(0)
+PY
+)
+    rm -f "$release_file"
+
+    if [ -z "$download_url" ]; then
+        echo "Error, no compatible $ARCHSTRING addon for Python $PYTHON_VERSION found for $repo"
+        return 1
+    fi
+
+    rm -f addon.tgz
+    if ! wget -q "$download_url" -O addon.tgz || [ ! -s addon.tgz ]; then
+        echo "Error, could not download $addon from $download_url"
+        rm -f addon.tgz
+        return 1
+    fi
+
+    rm -rf package
+    if ! tar -xf addon.tgz; then
+        echo "Error, could not extract $addon"
+        rm -f addon.tgz
+        rm -rf package
+        return 1
+    fi
+    rm -f addon.tgz
+
+    if [ ! -d package ]; then
+        echo "Error, no package directory in the downloaded addon: $addon"
+        return 1
+    fi
+
+    rm -rf "$install_name"
+    if ! mv package "$install_name"; then
+        echo "Error, could not install addon directory: $install_name"
+        return 1
+    fi
+    chown -R pi:pi "$install_name"
+    mkdir -p "$CANDLE_BASE/.webthings/data/$install_name"
+    sync
+}
 
 if [ ! -f "$CANDLE_BASE/.webthings/config/db.sqlite3" ] || [ ! -d "$CANDLE_BASE/.webthings/addons/power-settings" ];
 then
     echo "installing power settings addon"
-    
     cd "$CANDLE_BASE/.webthings/addons"
-    
-    for addon in power-settings; 
-    do
-        echo "$addon"
-        curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
-            | grep "browser_download_url" \
-            | grep -v ".sha256sum" \
-            | grep "$ARCHSTRING-v3.13" \
-            | cut -d : -f 2,3 \
-            | tr -d \" \
-            | sed 's/,*$//' \
-            | wget -qi - -O addon.tgz
-        if [ -s addon.tgz ]; then
-            tar -xf addon.tgz
-            rm addon.tgz
-            
-            #for directory in createcandle-"$addon"*; do
-            #  [[ -d $directory ]] || continue
-            #  echo "Directory: $directory"
-            #  rm -rf ./"$addon"
-            #  mv -- "$directory" ./$addon
-            #done
-            rm -rf "$addon"
-            mv package "$addon"
-            chown -R pi:pi "$addon"
-            mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-        else
-            echo
-            echo "ERROR, power settings tar was not downloaded from github"
-            exit 1
-        fi
-    done
-    
+
+    if ! install_python_addon "createcandle/power-settings" "power-settings"; then
+        echo "ERROR, power settings tar was not downloaded from github"
+        exit 1
+    fi
 else
     echo "no need to (re-)install power-settings addon"
 fi
@@ -816,280 +905,43 @@ then
     
     npm install-scripts approve --all
     
-    # Install Flatsiedatsie addons
-	cd "$CANDLE_BASE/.webthings/addons"
-	
-    for addon in photo-frame internet-radio;
+    # Install Python addons. The shared installer detects the installed
+    # Python version and selects a compatible release asset automatically.
+    for addon in photo-frame internet-radio seashell;
     do
-        echo "$addon"
-        curl -s "https://api.github.com/repos/flatsiedatsie/$addon/releases/latest" \
-            | grep "browser_download_url" \
-            | grep "$ARCHSTRING-v3.9" \
-            | grep -v ".sha256sum" \
-            | cut -d : -f 2,3 \
-            | tr -d \" \
-            | sed 's/,*$//' \
-            | wget -qi - -O addon.tgz
-		if [ -s addon.tgz ]; then
-	        tar -xf addon.tgz
-	        rm addon.tgz
-	        
-	        rm -rf "$addon"
-	        mv package "$addon"
-	        chown -R pi:pi "$addon"
-	        mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-		else
-			echo "Error, did not install addon: $addon"
-		fi
+        if ! install_python_addon "flatsiedatsie/$addon" "$addon"; then
+            echo "Error, did not install addon: $addon"
+        fi
     done
 
-	#if [ -f /boot/firmware/candle_ssh.txt ]; then
-		for addon in seashell;
-		do
-			echo "$addon"
-			curl -s "https://api.github.com/repos/flatsiedatsie/$addon/releases/latest" \
-				| grep "browser_download_url" \
-				| grep "$ARCHSTRING-v3.9" \
-				| grep -v ".sha256sum" \
-				| cut -d : -f 2,3 \
-				| tr -d \" \
-				| sed 's/,*$//' \
-				| wget -qi - -O addon.tgz
-			if [ -s addon.tgz ]; then
-				tar -xf addon.tgz
-				rm addon.tgz
-				
-				rm -rf "$addon"
-				mv package "$addon"
-				chown -R pi:pi "$addon"
-				mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-			else
-				echo "Error, did not install addon: $addon"
-			fi
-		done
-	#fi
-
-
-
-	
-
-	
-	# Python 3.11 addons
-    for addon in privacy-manager; 
+    for addon in privacy-manager bluetoothpairing candle-theme;
     do
-        echo ""
-		echo "$addon"
-        curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
-            | grep "browser_download_url" \
-            | grep "$ARCHSTRING-v3.11" \
-            | grep -v ".sha256sum" \
-            | cut -d : -f 2,3 \
-            | tr -d \" \
-            | sed 's/,*$//' \
-            | wget -qi - -O addon.tgz
-			
-        if [ -s addon.tgz ]; then
-			tar -xf addon.tgz
-	        rm addon.tgz
-	        
-			ls package
-			if [ -d package ]; then
-	        	#rm -rf "$addon"
-	        	mv package "$CANDLE_BASE/.webthings/addons/$addon"
-	        	#chown -R pi:pi "$addon"
-	        	mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-			else
-				echo "error, no package dir for addon: $addon"
-			fi
-		else
-			echo "addon.tgz is missing, failed to download: $ARCHSTRING-v3.11 for $addon"
-		fi
-
-		sync 
-		
+        if ! install_python_addon "createcandle/$addon" "$addon"; then
+            echo "Error, did not install addon: $addon"
+        fi
     done
 
+    # The followers repository and installed addon directory have different names.
+    if ! install_python_addon "createcandle/followers-addon" "followers-addon" "followers"; then
+        echo "Error, did not install Followers addon"
+    fi
 
-	# Python 3.13 addons
-    for addon in bluetoothpairing candle-theme; 
+    for addon in candleappstore webinterface dashboard scenes hotspot energyuse networkscanner;
     do
-        echo ""
-		echo "$addon"
-        curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
-            | grep "browser_download_url" \
-            | grep "$ARCHSTRING-v3.13" \
-            | grep -v ".sha256sum" \
-            | cut -d : -f 2,3 \
-            | tr -d \" \
-            | sed 's/,*$//' \
-            | wget -qi - -O addon.tgz
-			
-        if [ -s addon.tgz ]; then
-			tar -xf addon.tgz
-	        rm addon.tgz
-	        
-			ls package
-			if [ -d package ]; then
-	        	#rm -rf "$addon"
-	        	mv package "$CANDLE_BASE/.webthings/addons/$addon"
-	        	#chown -R pi:pi "$addon"
-	        	mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-			else
-				echo "error, no package dir for addon: $addon"
-			fi
-		else
-			echo "addon.tgz is missing, failed to download: $ARCHSTRING-v3.13 for $addon"
-		fi
-
-		sync 
-		
+        if ! install_python_addon "createcandle/$addon" "$addon"; then
+            echo "Error, did not install addon: $addon"
+        fi
     done
 
+    if [[ -z "${WEBTHINGS_GATEWAY}" ]] || [ "$WEBTHINGS_GATEWAY" = no ]; then
+        if ! install_python_addon "createcandle/tutorial" "tutorial"; then
+            echo "Error, did not install addon: tutorial"
+        fi
+    else
+        echo "Skipping installation of Tutorial addon for Webthings Gateway"
+    fi
 
-
-	
-    rm ./*.tgz
-
-
-
-
-
-
-    # Install followers
-    # separate because tar file name and addon name are not the same (followers / followers-addon)
-
-	cd "$CANDLE_BASE/.webthings/addons"
-	
-    echo "followers-addon"
-    curl -s "https://api.github.com/repos/createcandle/followers-addon/releases/latest" \
-        | grep "browser_download_url" \
-        | grep "$ARCHSTRING-v3.11" \
-        | grep -v ".sha256sum" \
-        | cut -d : -f 2,3 \
-        | tr -d \" \
-        | sed 's/,*$//' \
-        | wget -qi - -O addon.tgz
-	if [ -s addon.tgz ]; then
-    	tar -xf addon.tgz
-   		rm addon.tgz
-    
-    	rm -rf followers
-    	mv package followers
-    	chown -R pi:pi followers
-    	mkdir -p "$CANDLE_BASE/.webthings/data/followers"
-	else
-		echo "Error, did not install Followers addon"
-	fi
-
-    echo "Candle app store"
-    for addon in candleappstore; 
-    do
-        
-        echo "$addon"
-        curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
-            | grep "browser_download_url" \
-            | grep "$ARCHSTRING-v3.9" \
-            | grep -v ".sha256sum" \
-            | cut -d : -f 2,3 \
-            | tr -d \" \
-            | sed 's/,*$//' \
-            | wget -qi - -O addon.tgz
-		if [ -s addon.tgz ]; then
-        	tar -xf addon.tgz
-	        rm addon.tgz
-	        
-	        #for directory in createcandle-"$addon"*; do
-	        #  [[ -d $directory ]] || continue
-	        #  echo "Directory: $directory"
-	        #  rm -rf ./"$addon"
-	        #  mv -- "$directory" ./$addon
-	        #done
-	        rm -rf "$addon"
-	        mv package "$addon"
-	        chown -R pi:pi "$addon"
-	        mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-		else
-			echo "Error, did not install addon: $addon"
-		fi
-    done
-
-    # Install Candle addons
-    
-    for addon in webinterface dashboard scenes hotspot energyuse networkscanner; 
-    do
-        echo ""
-		echo "$addon"
-        curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
-            | grep "browser_download_url" \
-            | grep "$ARCHSTRING-v3.9" \
-            | grep -v ".sha256sum" \
-            | cut -d : -f 2,3 \
-            | tr -d \" \
-            | sed 's/,*$//' \
-            | wget -qi - -O addon.tgz
-			
-        if [ -s addon.tgz ]; then
-			tar -xf addon.tgz
-	        rm addon.tgz
-	        
-			ls package
-			if [ -d package ]; then
-	        	#rm -rf "$addon"
-	        	mv package "$CANDLE_BASE/.webthings/addons/$addon"
-	        	#chown -R pi:pi "$addon"
-	        	mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-			else
-				echo "error, no package dir for addon: $addon"
-			fi
-		else
-			echo "addon.tgz is missing, failed to download: $ARCHSTRING-v3.9 for $addon"
-		fi
-
-		sync 
-		
-    done
-
-	if [[ -z "${WEBTHINGS_GATEWAY}" ]] || [ "$WEBTHINGS_GATEWAY" = no ]; then
-
-		for addon in tutorial; do
-	        echo ""
-			echo "$addon"
-	        curl -s "https://api.github.com/repos/createcandle/$addon/releases/latest" \
-	            | grep "browser_download_url" \
-	            | grep "$ARCHSTRING-v3.9" \
-	            | grep -v ".sha256sum" \
-	            | cut -d : -f 2,3 \
-	            | tr -d \" \
-	            | sed 's/,*$//' \
-	            | wget -qi - -O addon.tgz
-				
-	        if [ -s addon.tgz ]; then
-				tar -xf addon.tgz
-		        rm addon.tgz
-		        
-				ls package
-				if [ -d package ]; then
-		        	#rm -rf "$addon"
-		        	mv package "$CANDLE_BASE/.webthings/addons/$addon"
-		        	#chown -R pi:pi "$addon"
-		        	mkdir -p "$CANDLE_BASE/.webthings/data/$addon"
-				else
-					echo "error, no package dir for addon: $addon"
-				fi
-			else
-				echo "addon.tgz is missing, failed to download: $ARCHSTRING-v3.9 for $addon"
-			fi
-	
-			sync 
-			
-	    done
-	else
-		echo "Skipping installation of Tutorial addon for Webthings Gateway"
-	fi
-
-
-	
-    rm ./*.tgz
+    rm -f ./*.tgz
 
 	if [ -f "$CANDLE_BASE/.webthings/addons/dashboard/persistence.json" ] && [ ! -f "$CANDLE_BASE/.webthings/data/dashboard/persistence.json" ]; then
 		mkdir -p "$CANDLE_BASE/.webthings/data/dashboard"
